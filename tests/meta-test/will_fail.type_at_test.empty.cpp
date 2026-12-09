@@ -1,5 +1,3 @@
 #include <rh-utils/meta.h>
 
-using rh_utils::meta::type_at;
-
-type_at_t<0>;
+using result = rh_utils::meta::type_at_t<0>;
