@@ -1,3 +1,3 @@
 #include <rh-utils/meta.h>
 
-rh_utils::meta::function_info<int>::type;
+using result = rh_utils::meta::function_info<int>::type;

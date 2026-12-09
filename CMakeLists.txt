@@ -21,10 +21,6 @@ unset(REL_CMAKEDIR)
 
 include(cmake/package-config.cmake)
 
-if (BUILD_TESTING)
-    find_package(GTest REQUIRED CONFIG)
-endif ()
-
 add_subdirectory(include)
 add_subdirectory(src)
 add_subdirectory(tests)

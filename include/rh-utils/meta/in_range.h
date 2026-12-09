@@ -9,61 +9,78 @@ namespace meta {
 namespace detail {
 template <typename T, typename U> struct to_same_type : std::is_same<T, U> {};
 
+// Compare value bits because bool can occupy more than one bit in storage.
 template <typename T, typename U>
 struct ui_to_ui_ge
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_unsigned<T>::value &&
-                    std::is_unsigned<U>::value && (sizeof(T) >= sizeof(U))> {};
+                    std::is_unsigned<U>::value &&
+                    (std::numeric_limits<T>::digits >=
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
 struct ui_to_ui_lt
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_unsigned<T>::value &&
-                    std::is_unsigned<U>::value && (sizeof(T) < sizeof(U))> {};
+                    std::is_unsigned<U>::value &&
+                    (std::numeric_limits<T>::digits <
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
 struct si_to_si_ge
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_signed<T>::value &&
-                    std::is_signed<U>::value && (sizeof(T) >= sizeof(U))> {};
+                    std::is_signed<U>::value &&
+                    (std::numeric_limits<T>::digits >=
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
 struct si_to_si_lt
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_signed<T>::value &&
-                    std::is_signed<U>::value && (sizeof(T) < sizeof(U))> {};
+                    std::is_signed<U>::value &&
+                    (std::numeric_limits<T>::digits <
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
 struct si_to_ui_ge
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_unsigned<T>::value &&
-                    std::is_signed<U>::value && (sizeof(T) >= sizeof(U))> {};
+                    std::is_signed<U>::value &&
+                    (std::numeric_limits<T>::digits >=
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
 struct si_to_ui_lt
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_unsigned<T>::value &&
-                    std::is_signed<U>::value && (sizeof(T) < sizeof(U))> {};
+                    std::is_signed<U>::value &&
+                    (std::numeric_limits<T>::digits <
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
-struct ui_to_si_gt
+struct ui_to_si_ge
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_signed<T>::value &&
-                    std::is_unsigned<U>::value && (sizeof(T) > sizeof(U))> {};
+                    std::is_unsigned<U>::value &&
+                    (std::numeric_limits<T>::digits >=
+                     std::numeric_limits<U>::digits)> {};
 
 template <typename T, typename U>
-struct ui_to_si_le
+struct ui_to_si_lt
     : std::integral_constant<
           bool, !std::is_same<T, U>::value && std::is_integral<T>::value &&
                     std::is_integral<U>::value && std::is_signed<T>::value &&
-                    std::is_unsigned<U>::value && (sizeof(T) <= sizeof(U))> {};
+                    std::is_unsigned<U>::value &&
+                    (std::numeric_limits<T>::digits <
+                     std::numeric_limits<U>::digits)> {};
 } // namespace detail
 
 /**
@@ -79,7 +96,7 @@ in_range(U /*v*/) noexcept {
 
 /**
  *  @brief judge is or not in_range between unsigned integer type
- *  @note only enabled when `sizeof(T) >= sizeof(U)`
+ *  @note enabled when the target has at least as many value bits as the source
  *  @tparam T target type, should be unsigned integer type
  *  @tparam U original type, should be unsigned integer type
  */
@@ -96,7 +113,7 @@ in_range(U /*v*/) noexcept {
 
 /**
  *  @brief judge is or not in_range between unsigned integer type
- *  @note only enabled when `sizeof(T) < sizeof(U)`
+ *  @note enabled when the target has fewer value bits than the source
  *  @tparam T target type, should be unsigned integer type
  *  @tparam U original type, should be unsigned integer type
  */
@@ -111,7 +128,7 @@ in_range(U v) noexcept {
 
 /**
  *  @brief judge is or not in_range between signed integer type
- *  @note only enabled when `sizeof(T) >= sizeof(U)`
+ *  @note enabled when the target has at least as many value bits as the source
  *  @tparam T target type, should be signed integer type
  *  @tparam U original type, should be signed integer type
  */
@@ -128,7 +145,7 @@ in_range(U /*v*/) noexcept {
 
 /**
  *  @brief judge is or not in_range between signed integer type
- *  @note only enabled when `sizeof(T) < sizeof(U)`
+ *  @note enabled when the target has fewer value bits than the source
  *  @tparam T target type, should be signed integer type
  *  @tparam U original type, should be signed integer type
  */
@@ -141,73 +158,50 @@ in_range(U v) noexcept {
 
 /**
  *  @brief judge is or not in_range when signed to unsigned
- *  @note only enabled when `sizeof(T) >= sizeof(U)`
+ *  @note enabled when the target has at least as many value bits as the source
  *  @tparam T target type, should be unsigned integer type
  *  @tparam U original type, should be signed integer type
  */
 template <typename T, typename U>
 constexpr std::enable_if_t<detail::si_to_ui_ge<T, U>::value, bool>
 in_range(U v) noexcept {
-  static_assert(
-      static_cast<std::make_unsigned_t<U>>(std::numeric_limits<U>::max()) <=
-          std::numeric_limits<T>::max(),
-      "should be true");
-  return static_cast<std::make_signed_t<T>>(std::numeric_limits<T>::lowest()) <=
-         v;
+  return v >= 0;
 }
 
 /**
  *  @brief judge is or not in_range when signed to unsigned
- *  @note only enabled when `sizeof(T) < sizeof(U)`
+ *  @note enabled when the target has fewer value bits than the source
  *  @tparam T target type, should be unsigned integer type
  *  @tparam U original type, should be signed integer type
  */
 template <typename T, typename U>
 constexpr std::enable_if_t<detail::si_to_ui_lt<T, U>::value, bool>
 in_range(U v) noexcept {
-  if (static_cast<std::make_signed_t<T>>(std::numeric_limits<T>::lowest()) <=
-      v) {
-    return static_cast<std::make_unsigned_t<U>>(v) <=
-           std::numeric_limits<T>::max();
-  }
-  return false;
+  return v >= 0 && v <= static_cast<U>(std::numeric_limits<T>::max());
 }
 
 /**
  *  @brief judge is or not in_range when unsigned to signed
- *  @note only enabled when `sizeof(T) > sizeof(U)`
+ *  @note enabled when the target has at least as many value bits as the source
  *  @tparam T target type, should be signed integer type
  *  @tparam U original type, should be unsigned integer type
  */
 template <typename T, typename U>
-constexpr std::enable_if_t<detail::ui_to_si_gt<T, U>::value, bool>
+constexpr std::enable_if_t<detail::ui_to_si_ge<T, U>::value, bool>
 in_range(U /*v*/) noexcept {
-  static_assert(
-      std::numeric_limits<T>::lowest() <=
-          static_cast<std::make_signed_t<U>>(std::numeric_limits<U>::lowest()),
-      "should be true");
-  static_assert(
-      std::numeric_limits<U>::max() <=
-          static_cast<std::make_unsigned_t<T>>(std::numeric_limits<T>::max()),
-      "should be true");
   return true;
 }
 
 /**
  *  @brief judge is or not in_range when unsigned to signed
- *  @note only enabled when `sizeof(T) <= sizeof(U)`
+ *  @note enabled when the target has fewer value bits than the source
  *  @tparam T target type, should be signed integer type
  *  @tparam U original type, should be unsigned integer type
  */
 template <typename T, typename U>
-constexpr std::enable_if_t<detail::ui_to_si_le<T, U>::value, bool>
+constexpr std::enable_if_t<detail::ui_to_si_lt<T, U>::value, bool>
 in_range(U v) noexcept {
-  static_assert(
-      std::numeric_limits<T>::lowest() <=
-          static_cast<std::make_signed_t<U>>(std::numeric_limits<U>::lowest()),
-      "should be true");
-  return v <=
-         static_cast<std::make_unsigned_t<T>>(std::numeric_limits<T>::max());
+  return v <= static_cast<U>(std::numeric_limits<T>::max());
 }
 } // namespace meta
 } // namespace rh_utils
